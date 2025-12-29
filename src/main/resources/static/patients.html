@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Patient Management System</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "Segoe UI", Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: #f4f7fb;
+      color: #333;
+    }
+
+    /* Header */
+    header {
+      background: linear-gradient(135deg, #3a7bd5, #00d2ff);
+      color: white;
+      padding: 20px;
+      text-align: center;
+    }
+
+    header h1 {
+      margin: 0;
+    }
+
+    /* Layout */
+    .container {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 25px;
+      padding: 30px;
+    }
+
+    /* Cards */
+    .card {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+      margin-bottom: 20px;
+    }
+
+    .card h2 {
+      margin-top: 0;
+      color: #3a7bd5;
+    }
+
+    /* Inputs */
+    input {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+
+    /* Buttons */
+    button {
+      padding: 10px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .btn-add { background: #28a745; color: white; }
+    .btn-update { background: #007bff; color: white; }
+    .btn-delete { background: #dc3545; color: white; }
+    .btn-refresh { background: #6c757d; color: white; margin-bottom: 10px; }
+
+    button:hover {
+      opacity: 0.9;
+    }
+
+    /* Messages */
+    .success { color: green; font-weight: bold; }
+    .info { color: blue; font-weight: bold; }
+    .danger { color: red; font-weight: bold; }
+
+    /* Table */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+    }
+
+    th {
+      background: #3a7bd5;
+      color: white;
+      padding: 12px;
+      text-align: left;
+    }
+
+    td {
+      padding: 10px;
+      border-bottom: 1px solid #eee;
+    }
+
+    tr:hover {
+      background: #f1f5ff;
+    }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <h1>Patient Management System</h1>
+  <p>Spring Boot CRUD Application</p>
+</header>
+
+<div class="container">
+
+  <!-- LEFT SIDE -->
+  <div>
+
+    <div class="card">
+      <h2>Add Patient</h2>
+      <form id="addForm">
+        <input type="text" id="addName" placeholder="Patient Name" required>
+        <input type="text" id="addDisease" placeholder="Disease" required>
+        <button class="btn-add" type="submit">Add Patient</button>
+      </form>
+      <p id="addResult" class="success"></p>
+    </div>
+
+    <div class="card">
+      <h2>Update Patient</h2>
+      <form id="updateForm">
+        <input type="number" id="updateId" placeholder="Patient ID" required>
+        <input type="text" id="updateName" placeholder="New Name" required>
+        <input type="text" id="updateDisease" placeholder="New Disease" required>
+        <button class="btn-update" type="submit">Update Patient</button>
+      </form>
+      <p id="updateResult" class="info"></p>
+    </div>
+
+    <div class="card">
+      <h2>Delete Patient</h2>
+      <form id="deleteForm">
+        <input type="number" id="deleteId" placeholder="Patient ID" required>
+        <button class="btn-delete" type="submit">Delete Patient</button>
+      </form>
+      <p id="deleteResult" class="danger"></p>
+    </div>
+
+  </div>
+
+  <!-- RIGHT SIDE -->
+  <div>
+    <button class="btn-refresh" onclick="loadPatients()">Refresh Patient List</button>
+
+    <table id="patientTable">
+      <thead>
+      <tr>
+        <th>ID</th>
+        <th>Name</th>
+        <th>Disease</th>
+      </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+</div>
+
+<script>
+  function loadPatients() {
+    fetch('/patients')
+            .then(res => res.json())
+            .then(data => {
+              let tbody = document.querySelector('#patientTable tbody');
+              tbody.innerHTML = '';
+              data.forEach(p => {
+                tbody.innerHTML += `
+          <tr>
+            <td>${p.id}</td>
+            <td>${p.name}</td>
+            <td>${p.disease}</td>
+          </tr>
+        `;
+              });
+            });
+  }
+
+  // ADD
+  document.getElementById('addForm').addEventListener('submit', e => {
+    e.preventDefault();
+    fetch('/patients', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        name: addName.value,
+        disease: addDisease.value
+      })
+    }).then(() => {
+      addResult.textContent = "Patient added successfully!";
+      loadPatients();
+      addForm.reset();
+    });
+  });
+
+  // UPDATE
+  document.getElementById('updateForm').addEventListener('submit', e => {
+    e.preventDefault();
+    fetch('/patients/' + updateId.value, {
+      method: 'PUT',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        name: updateName.value,
+        disease: updateDisease.value
+      })
+    }).then(() => {
+      updateResult.textContent = "Patient updated successfully!";
+      loadPatients();
+      updateForm.reset();
+    });
+  });
+
+  // DELETE
+  document.getElementById('deleteForm').addEventListener('submit', e => {
+    e.preventDefault();
+    fetch('/patients/' + deleteId.value, { method: 'DELETE' })
+            .then(res => res.text())
+            .then(msg => {
+              deleteResult.textContent = msg;
+              loadPatients();
+              deleteForm.reset();
+            });
+  });
+
+  loadPatients();
+</script>
+
+</body>
+</html>
